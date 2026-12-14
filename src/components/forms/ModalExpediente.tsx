@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { actualizarEntregable, obtenerTodosUsuarios, marcarHitoRealizado } from '@/lib/db'
 import type { Entregable } from '@/types'
-import { X, Paperclip, Mail, Check } from 'lucide-react'
+import { dispararConfetiSutil } from '@/components/TemporadasYConfeti'
+import { X, Paperclip, Mail, Check, Copy } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 
@@ -22,6 +23,29 @@ const ROLES_NOTIFICACION = [
   { key: 'gerente',        label: 'Gerente' },
   { key: 'admin',          label: 'Admin' },
 ]
+
+function CopiarDato({ valor, etiqueta }: { valor?: string; etiqueta: string }) {
+  const [copiado, setCopiado] = useState(false)
+  if (!valor) return null
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        navigator.clipboard.writeText(valor)
+        setCopiado(true)
+        toast.success(`${etiqueta} copiado`, { duration: 1400 })
+        setTimeout(() => setCopiado(false), 1400)
+      }}
+      title={`Copiar ${etiqueta}`}
+      className="inline-flex items-center justify-center p-1 rounded text-slate-400 hover:text-cyan-300 hover:bg-slate-800/70 transition-colors shrink-0"
+    >
+      {copiado ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+    </button>
+  )
+}
 
 export default function ModalExpediente({ entregable, onClose, onSuccess, esReenvio = false }: Props) {
   const [expediente, setExpediente] = useState(entregable.expediente || '')
@@ -55,6 +79,7 @@ export default function ModalExpediente({ entregable, onClose, onSuccess, esReen
         for (const hId of todosHitoIds) {
           await marcarHitoRealizado(hId, entregable.fecha)
         }
+        dispararConfetiSutil()
       }
 
       if (notificar && rolesSeleccionados.length > 0) {
@@ -67,24 +92,23 @@ export default function ModalExpediente({ entregable, onClose, onSuccess, esReen
 
           if (correos.length > 0) {
             await fetch('/api/notificar-expediente', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          correos: correos,
-          numeroDocumento: entregable.numeroDocumento,
-          asunto: entregable.asunto,
-          cliente: entregable.clienteNombre,
-          proyecto: entregable.proyectoNombre,
-          solucion: entregable.solucion,
-          numeroContrato: entregable.numeroContrato,
-          empresa: entregable.empresa,
-          expediente: expediente,
-          responsable: entregable.responsableNombre,
-          // 👇 LÍNEA CORREGIDA: Toma la fecha del entregable y la invierte a DD/MM/YYYY
-          fecha: entregable.fecha.split('-').reverse().join('/'), 
-          esReenvio: esReenvio || false
-        }),
-      })
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                correos,
+                numeroDocumento: entregable.numeroDocumento,
+                asunto: entregable.asunto,
+                cliente: entregable.clienteNombre,
+                proyecto: entregable.proyectoNombre,
+                solucion: entregable.solucion,
+                numeroContrato: entregable.numeroContrato,
+                empresa: entregable.empresa,
+                expediente,
+                responsable: entregable.responsableNombre,
+                fecha: entregable.fecha.split('-').reverse().join('/'),
+                esReenvio: esReenvio || false,
+              }),
+            })
             toast.success(`${esReenvio ? 'Correo reenviado' : 'Expediente guardado y notificado'} a ${correos.length} usuario(s)`)
           } else {
             toast.success(esReenvio ? 'Sin destinatarios para los roles seleccionados' : 'Expediente guardado')
@@ -122,15 +146,33 @@ export default function ModalExpediente({ entregable, onClose, onSuccess, esReen
         </div>
 
         <div className="p-6 space-y-4">
-          <div className="bg-[#0d1526] border border-[#1e3a8a]/40 rounded-lg p-3 text-xs space-y-1">
-            <p className="text-slate-400">Documento: <span className="text-cyan-400 font-mono">{entregable.numeroDocumento}</span></p>
-            <p className="text-slate-400">Asunto: <span className="text-slate-200">{entregable.asunto}</span></p>
-            <p className="text-slate-400">Cliente: <span className="text-slate-200">{entregable.clienteNombre}</span></p>
+          <div className="bg-[#0d1526] border border-[#1e3a8a]/40 rounded-lg p-3 text-xs space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-slate-400 break-all">
+                Documento: <span className="text-cyan-400 font-mono">{entregable.numeroDocumento}</span>
+              </p>
+              <CopiarDato valor={entregable.numeroDocumento} etiqueta="N° Documento" />
+            </div>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-slate-400 break-words">
+                Asunto: <span className="text-slate-200">{entregable.asunto}</span>
+              </p>
+              <CopiarDato valor={entregable.asunto} etiqueta="Asunto" />
+            </div>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-slate-400 break-words">
+                Cliente: <span className="text-slate-200">{entregable.clienteNombre}</span>
+              </p>
+              <CopiarDato valor={entregable.clienteNombre} etiqueta="Cliente" />
+            </div>
           </div>
 
           {!esReenvio && (
             <div>
-              <label className="label">Número / Referencia del expediente *</label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="label mb-0">Número / Referencia del expediente *</label>
+                <CopiarDato valor={expediente} etiqueta="Expediente" />
+              </div>
               <input
                 className="input-field"
                 placeholder="Ej: EXP-2026-001234"
@@ -171,7 +213,7 @@ export default function ModalExpediente({ entregable, onClose, onSuccess, esReen
                 {ROLES_NOTIFICACION.map(r => {
                   const sel = rolesSeleccionados.includes(r.key)
                   return (
-                    <button key={r.key} onClick={() => toggleRol(r.key)}
+                    <button key={r.key} type="button" onClick={() => toggleRol(r.key)}
                       className={clsx(
                         'flex items-center gap-2 px-3 py-2 rounded-lg border text-xs transition-all',
                         sel ? 'bg-blue-600/20 border-blue-500/60 text-blue-300' : 'bg-[#0d1526] border-[#1e3a8a]/40 text-slate-400'
@@ -198,8 +240,8 @@ export default function ModalExpediente({ entregable, onClose, onSuccess, esReen
         </div>
 
         <div className="flex justify-end gap-3 px-6 pb-6">
-          <button onClick={onClose} className="btn-secondary">Cancelar</button>
-          <button onClick={handleGuardar} disabled={loading} className="btn-primary">
+          <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button type="button" onClick={handleGuardar} disabled={loading} className="btn-primary">
             {loading
               ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               : <><Paperclip className="w-4 h-4" /> {esReenvio ? 'Reenviar correo' : notificar ? 'Guardar y notificar' : 'Guardar sin notificar'}</>}
@@ -209,42 +251,3 @@ export default function ModalExpediente({ entregable, onClose, onSuccess, esReen
     </div>
   )
 }
-
-import { dispararConfetiSutil } from '@/components/TemporadasYConfeti'
-import { X, Paperclip, Mail, Check, Copy } from 'lucide-react'
-
-function CopiarDato({ valor, etiqueta }: { valor?: string; etiqueta: string }) {
-  const [copiado, setCopiado] = useState(false)
-  if (!valor) return null
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        navigator.clipboard.writeText(valor)
-        setCopiado(true)
-        toast.success(`${etiqueta} copiado`, { duration: 1400 })
-        setTimeout(() => setCopiado(false), 1400)
-      }}
-      title={`Copiar ${etiqueta}`}
-      className="inline-flex items-center justify-center p-1 rounded text-slate-400 hover:text-cyan-300 hover:bg-slate-800/70 transition-colors"
-    >
-      {copiado ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-    </button>
-  )
-}
-
-if (!esReenvio) {
-        await actualizarEntregable(entregable.id, {
-          expediente: expediente.trim(),
-          estado: 'completo',
-        })
-        const todosHitoIds = (entregable as any).hitoIds?.length > 0
-          ? (entregable as any).hitoIds
-          : entregable.hitoId ? [entregable.hitoId] : []
-        for (const hId of todosHitoIds) {
-          await marcarHitoRealizado(hId, entregable.fecha)
-        }
-        dispararConfetiSutil()
-      }
