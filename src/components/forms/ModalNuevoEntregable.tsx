@@ -4,11 +4,9 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { crearEntregable, obtenerSiguienteNumero, obtenerNumeroPreview, formatearNumeroDoc, obtenerHitosPorProyecto, hoy } from '@/lib/db'
 import type { Cliente, Proyecto, Hito, Empresa, TipoEntregable } from '@/types'
-import { X, FileText, Hash, Link2, Link2Off, Check } from 'lucide-react'
+import { X, FileText, Hash, Link2, Link2Off, Check, Copy } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
-
-import { X, FileText, Hash, Link2, Link2Off, Check, Copy } from 'lucide-react'
 
 function MiniCopiar({ valor, etiqueta }: { valor?: string; etiqueta: string }) {
   const [ok, setOk] = useState(false)
@@ -25,7 +23,7 @@ function MiniCopiar({ valor, etiqueta }: { valor?: string; etiqueta: string }) {
         setTimeout(() => setOk(false), 1400)
       }}
       title={`Copiar ${etiqueta}`}
-      className="inline-flex items-center justify-center p-1 rounded text-slate-400 hover:text-cyan-300 hover:bg-slate-800/70 transition-colors"
+      className="inline-flex items-center justify-center p-1 rounded text-slate-400 hover:text-cyan-300 hover:bg-slate-800/70 transition-colors shrink-0"
     >
       {ok ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
     </button>
@@ -64,8 +62,6 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
 
   const esReserva = tipo === 'Reservar'
   const proyectoSeleccionado = proyectos.find(p => p.id === proyectoId)
-  
-  // La empresa se hereda automáticamente del proyecto seleccionado (o 'OKINAWATEC' si es reserva)
   const empresaHeredada: Empresa = esReserva ? 'OKINAWATEC' : (proyectoSeleccionado?.empresa || 'OKINAWATEC')
 
   useEffect(() => {
@@ -104,7 +100,6 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
         if (activo) setLoadingNum(false)
       }
     }
-    // Recalcula si cambia el proyecto (y por ende, la empresa)
     calcular()
     return () => { activo = false }
   }, [empresaHeredada, modoManual])
@@ -130,7 +125,6 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
     )
   }
 
-  // Filtrar solo proyectos ACTIVOS para ese cliente
   const proyectosFiltrados = (clienteId && clienteId !== 'RESERVADO')
     ? proyectos.filter(p => p.clienteId === clienteId && p.estado === 'activo')
     : proyectos.filter(p => p.estado === 'activo')
@@ -164,14 +158,14 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
       }
 
       await crearEntregable({
-        empresa: empresaHeredada, // Guarda la empresa heredada
+        empresa: empresaHeredada,
         tipo,
         clienteId: esReserva ? '' : clienteId,
         clienteNombre: esReserva ? 'RESERVADO' : (clienteSeleccionado?.nombre || ''),
         proyectoId: esReserva ? '' : proyectoId,
         proyectoNombre: esReserva ? 'RESERVADO' : (proyectoSeleccionado?.nombre || ''),
-        solucion: esReserva ? '' : (proyectoSeleccionado?.solucion || ''), // Heredado
-        numeroContrato: esReserva ? '' : (proyectoSeleccionado?.numeroContrato || ''), // Heredado
+        solucion: esReserva ? '' : (proyectoSeleccionado?.solucion || ''),
+        numeroContrato: esReserva ? '' : (proyectoSeleccionado?.numeroContrato || ''),
         ...(hitoIds.length > 0 ? { hitoIds, hitoId: hitoIds[0] } : {}),
         fecha,
         asunto: esReserva ? 'RESERVADO' : asunto.trim(),
@@ -210,8 +204,6 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
         </div>
 
         <div className="p-6 space-y-4">
-          
-          {/* Tipo (Eliminados los botones de Empresa) */}
           <div>
             <label className="label">Tipo *</label>
             <select className="input-field" value={tipo} onChange={e => setTipo(e.target.value as TipoEntregable)}>
@@ -227,7 +219,6 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
 
           {!esReserva && (
             <>
-              {/* Cliente + Proyecto */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="label">Cliente *</label>
@@ -266,29 +257,27 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
                 </div>
               </div>
 
-              {/* Indicador de empresa heredada */}
               {proyectoId && (
-                 <div className="bg-[#111d35] border border-blue-800/30 rounded-lg px-3 py-2 text-xs flex items-center justify-between">
-                   <span className="text-slate-400">Empresa asignada al proyecto:</span>
-                   <span className={clsx('font-medium',
-                      empresaHeredada === 'TECH SOLUTIONS' ? 'text-green-400' :
-                      empresaHeredada === 'QUANTIC' ? 'text-purple-400' : 'text-blue-400'
-                   )}>
-                     {empresaHeredada}
-                   </span>
-                 </div>
+                <div className="bg-[#111d35] border border-blue-800/30 rounded-lg px-3 py-2 text-xs flex items-center justify-between">
+                  <span className="text-slate-400">Empresa asignada al proyecto:</span>
+                  <span className={clsx('font-medium',
+                    empresaHeredada === 'TECH SOLUTIONS' ? 'text-green-400' :
+                    empresaHeredada === 'QUANTIC' ? 'text-purple-400' : 'text-blue-400'
+                  )}>
+                    {empresaHeredada}
+                  </span>
+                </div>
               )}
 
-              {/* Opción vincular hito */}
               {proyectoId && vincularHito === null && (
                 <div>
                   <label className="label">¿Vincular a hitos del cronograma?</label>
                   <div className="flex gap-2 mt-1">
-                    <button onClick={() => setVincularHito(true)}
-                      className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-xs font-medium transition-all bg-[#0d1526] border-[#1e3a8a]/50 text-slate-300 hover:border-blue-50 hover:text-blue-300">
+                    <button type="button" onClick={() => setVincularHito(true)}
+                      className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-xs font-medium transition-all bg-[#0d1526] border-[#1e3a8a]/50 text-slate-300 hover:border-blue-500 hover:text-blue-300">
                       <Link2 className="w-3.5 h-3.5" /> Sí, vincular a hito(s)
                     </button>
-                    <button onClick={() => setVincularHito(false)}
+                    <button type="button" onClick={() => setVincularHito(false)}
                       className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-xs font-medium transition-all bg-[#0d1526] border-[#1e3a8a]/50 text-slate-300 hover:border-slate-500 hover:text-slate-200">
                       <Link2Off className="w-3.5 h-3.5" /> No vincular
                     </button>
@@ -296,7 +285,6 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
                 </div>
               )}
 
-              {/* Selector de hitos — múltiple selección */}
               {proyectoId && vincularHito === true && (
                 <div className="bg-[#0d1526] border border-blue-600/30 rounded-lg p-3 space-y-2">
                   <div className="flex items-center justify-between">
@@ -304,7 +292,7 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
                       <label className="label mb-0">Seleccionar hito(s)</label>
                       <p className="text-xs text-slate-500 mt-0.5">Puedes seleccionar varios hitos</p>
                     </div>
-                    <button onClick={() => { setVincularHito(null); setHitoIds([]) }}
+                    <button type="button" onClick={() => { setVincularHito(null); setHitoIds([]) }}
                       className="text-xs text-slate-500 hover:text-slate-300 underline">
                       Cambiar opción
                     </button>
@@ -321,7 +309,7 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
                       {hitos.map(h => {
                         const seleccionado = hitoIds.includes(h.id)
                         return (
-                          <button key={h.id} onClick={() => toggleHito(h.id)}
+                          <button key={h.id} type="button" onClick={() => toggleHito(h.id)}
                             className={clsx(
                               'w-full text-left px-3 py-2 rounded-lg text-xs transition-all border flex items-center gap-2',
                               seleccionado
@@ -354,27 +342,27 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
                 </div>
               )}
 
-              {/* Sin hito */}
               {proyectoId && vincularHito === false && (
                 <div className="flex items-center justify-between bg-[#0d1526] border border-[#1e3a8a]/30 rounded-lg px-3 py-2">
                   <p className="text-xs text-slate-400 flex items-center gap-2">
                     <Link2Off className="w-3.5 h-3.5 text-slate-500" /> Sin hitos vinculados
                   </p>
-                  <button onClick={() => setVincularHito(null)} className="text-xs text-slate-500 hover:text-slate-300 underline">
+                  <button type="button" onClick={() => setVincularHito(null)} className="text-xs text-slate-500 hover:text-slate-300 underline">
                     Cambiar
                   </button>
                 </div>
               )}
 
-              {/* Asunto */}
               <div>
-                <label className="label">Asunto *</label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="label mb-0">Asunto *</label>
+                  <MiniCopiar valor={asunto} etiqueta="Asunto" />
+                </div>
                 <input type="text" className="input-field" placeholder="Descripción del entregable..." value={asunto} onChange={e => setAsunto(e.target.value)} />
               </div>
             </>
           )}
 
-          {/* Fecha + Responsable */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Fecha *</label>
@@ -393,46 +381,20 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
             </div>
           )}
 
-          {/* Numeración */}
           <div className="bg-[#0d1526] border border-[#1e3a8a]/40 rounded-lg p-3">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <Hash className="w-4 h-4 text-blue-400" />
                 <span className="text-xs font-medium text-slate-300">Numeración automática ({empresaHeredada})</span>
               </div>
-              <button onClick={() => setModoManual(!modoManual)} className="text-xs text-blue-400 hover:text-blue-300 underline">
+              <button type="button" onClick={() => setModoManual(!modoManual)} className="text-xs text-blue-400 hover:text-blue-300 underline">
                 {modoManual ? 'Usar automático' : 'Ingresar manual'}
               </button>
             </div>
             {modoManual ? (
               <input type="text" className="input-field text-xs" placeholder="Ej: 26050 (solo el número)" value={numeroManual} onChange={e => setNumeroManual(e.target.value)} />
             ) : (
-              <div className="flex gap-4">
-                <div>
-                  <p className="text-xs text-slate-500 mb-0.5">N° Documento</p>
-                  <p className="text-sm font-mono text-cyan-400">{loadingNum ? '...' : previewDoc}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-slate-500 mb-0.5">N° Cargo</p>
-                  <p className="text-sm font-mono text-cyan-400">{loadingNum ? '...' : previewCargo}</p>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 px-6 pb-6">
-          <button onClick={onClose} className="btn-secondary">Cancelar</button>
-          <button onClick={handleGuardar} disabled={loading} className="btn-primary">
-            {loading
-              ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              : <><FileText className="w-4 h-4" /> {esReserva ? 'Reservar número' : 'Guardar'}</>}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div className="flex gap-6">
+              <div className="flex gap-6">
                 <div>
                   <p className="text-xs text-slate-500 mb-0.5">N° Documento</p>
                   <div className="flex items-center gap-1">
@@ -448,6 +410,19 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
                   </div>
                 </div>
               </div>
-    
+            )}
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-3 px-6 pb-6">
+          <button type="button" onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button type="button" onClick={handleGuardar} disabled={loading} className="btn-primary">
+            {loading
+              ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              : <><FileText className="w-4 h-4" /> {esReserva ? 'Reservar número' : 'Guardar'}</>}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
