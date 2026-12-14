@@ -209,3 +209,42 @@ export default function ModalExpediente({ entregable, onClose, onSuccess, esReen
     </div>
   )
 }
+
+import { dispararConfetiSutil } from '@/components/TemporadasYConfeti'
+import { X, Paperclip, Mail, Check, Copy } from 'lucide-react'
+
+function CopiarDato({ valor, etiqueta }: { valor?: string; etiqueta: string }) {
+  const [copiado, setCopiado] = useState(false)
+  if (!valor) return null
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        navigator.clipboard.writeText(valor)
+        setCopiado(true)
+        toast.success(`${etiqueta} copiado`, { duration: 1400 })
+        setTimeout(() => setCopiado(false), 1400)
+      }}
+      title={`Copiar ${etiqueta}`}
+      className="inline-flex items-center justify-center p-1 rounded text-slate-400 hover:text-cyan-300 hover:bg-slate-800/70 transition-colors"
+    >
+      {copiado ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+    </button>
+  )
+}
+
+if (!esReenvio) {
+        await actualizarEntregable(entregable.id, {
+          expediente: expediente.trim(),
+          estado: 'completo',
+        })
+        const todosHitoIds = (entregable as any).hitoIds?.length > 0
+          ? (entregable as any).hitoIds
+          : entregable.hitoId ? [entregable.hitoId] : []
+        for (const hId of todosHitoIds) {
+          await marcarHitoRealizado(hId, entregable.fecha)
+        }
+        dispararConfetiSutil()
+      }
