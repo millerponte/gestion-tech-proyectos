@@ -432,6 +432,22 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
       </div>
     </div>
 
+    <div className="flex gap-6">
+                <div>
+                  <p className="text-xs text-slate-500 mb-0.5">N° Documento</p>
+                  <div className="flex items-center gap-1">
+                    <p className="text-sm font-mono text-cyan-400">{loadingNum ? '...' : previewDoc}</p>
+                    {!loadingNum && <MiniCopiar valor={previewDoc} etiqueta="N° Documento" />}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500 mb-0.5">N° Cargo</p>
+                  <div className="flex items-center gap-1">
+                    <p className="text-sm font-mono text-cyan-400">{loadingNum ? '...' : previewCargo}</p>
+                    {!loadingNum && <MiniCopiar valor={previewCargo} etiqueta="N° Cargo" />}
+                  </div>
+                </div>
+              </div>
     
   )
 }
