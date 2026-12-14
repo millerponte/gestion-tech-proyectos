@@ -8,6 +8,30 @@ import { X, FileText, Hash, Link2, Link2Off, Check } from 'lucide-react'
 import toast from 'react-hot-toast'
 import clsx from 'clsx'
 
+import { X, FileText, Hash, Link2, Link2Off, Check, Copy } from 'lucide-react'
+
+function MiniCopiar({ valor, etiqueta }: { valor?: string; etiqueta: string }) {
+  const [ok, setOk] = useState(false)
+  if (!valor || valor === '...' || valor === '—') return null
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        navigator.clipboard.writeText(valor)
+        setOk(true)
+        toast.success(`${etiqueta} copiado`, { duration: 1400 })
+        setTimeout(() => setOk(false), 1400)
+      }}
+      title={`Copiar ${etiqueta}`}
+      className="inline-flex items-center justify-center p-1 rounded text-slate-400 hover:text-cyan-300 hover:bg-slate-800/70 transition-colors"
+    >
+      {ok ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+    </button>
+  )
+}
+
 interface Props {
   clientes: Cliente[]
   proyectos: Proyecto[]
@@ -407,5 +431,7 @@ export default function ModalNuevoEntregable({ clientes, proyectos, onClose, onS
         </div>
       </div>
     </div>
+
+    
   )
 }
